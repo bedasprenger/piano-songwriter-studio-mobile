@@ -57,7 +57,9 @@
 
     <h3>KI (Google Gemini)</h3>
     <label class="check"><input id="use_ai" type="checkbox"> KI verwenden (sonst Offline-Generator)</label>
-    <div class="row"><span>API-Key</span><input id="api_key" type="password" placeholder="AIza…" autocomplete="off"><button class="icon-btn" id="btn-eye" title="Anzeigen">👁</button></div>
+    <div class="row"><span>API-Key</span><input id="api_key" type="password" placeholder="AIza…" autocomplete="off" autocapitalize="off" spellcheck="false"><button class="icon-btn" id="btn-eye" title="Anzeigen">👁</button></div>
+    <button class="btn" id="btn-save-key" style="width:100%">💾 API-Key speichern</button>
+    <p id="key-saved" class="small muted"></p>
     <label class="row"><span>Modell</span><input id="model" list="models" type="text"><datalist id="models"></datalist></label>
     <p id="mode-label" class="muted small"></p>
 

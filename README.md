@@ -25,7 +25,9 @@ Neu gebaut sind nur die Oberfläche (Touch-tauglich) und die Klangausgabe (Web A
 | Gemini-KI (eigener API-Key) mit Offline-Fallback | ✔ | ✔ |
 | Läuft offline (ohne KI) | nach dem ersten Laden | immer |
 
-Die Einstellungen (auch der API-Key) werden nur auf dem Gerät gespeichert, im Browser-Speicher der App.
+Die Einstellungen und der API-Key werden nur auf dem Gerät gespeichert. In der Android-App liegen sie zusätzlich im System-Speicher der App. Mit **💾 API-Key speichern** wird der Key sofort gesichert, und darunter steht zur Kontrolle „✓ Key auf diesem Gerät gespeichert“.
+
+> **iPad:** Safari und die App auf dem Home-Bildschirm haben getrennte Speicher. Den Key deshalb einmal **in der Homescreen-App** eintragen.
 
 ## Android: APK bauen
 

@@ -1,5 +1,5 @@
 // Offline-Cache: Nach dem ersten Laden läuft die App ohne Internet (KI-Modus ausgenommen).
-const CACHE = "pss-v1.4.0-1";
+const CACHE = "pss-v1.4.0-2";
 const FILES = [
   "./", "index.html", "app.css", "app.js", "synth.js", "engine.worker.js", "render.worker.js", "manifest.webmanifest",
   "icons/icon-192.png", "icons/icon-512.png", "icons/apple-touch-icon.png",

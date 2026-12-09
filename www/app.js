@@ -50,7 +50,35 @@ const kb = { lo: 36, hi: 83, lh: new Set(), rh: new Set(), mel: new Set(), keys:
 function loadCfg() {
   try { return { ...DEFAULTS, ...JSON.parse(localStorage.getItem(CFG_KEY) || "{}") }; } catch { return { ...DEFAULTS }; }
 }
-function saveCfg() { try { localStorage.setItem(CFG_KEY, JSON.stringify(cfg)); } catch { /* privat */ } }
+function saveCfg() {
+  const json = JSON.stringify(cfg);
+  try { localStorage.setItem(CFG_KEY, json); } catch { /* privater Modus */ }
+  // Android-App: zusätzlich in den App-Einstellungen des Systems (übersteht auch das Leeren des WebView-Speichers)
+  if (Plugins.Preferences) Plugins.Preferences.set({ key: CFG_KEY, value: json }).catch(() => {});
+}
+/** Holt in der Android-App die Einstellungen aus dem System-Speicher, falls der Browser-Speicher leer ist. */
+async function restoreNativeCfg() {
+  if (!Plugins.Preferences) return;
+  try {
+    const { value } = await Plugins.Preferences.get({ key: CFG_KEY });
+    if (!value) return;
+    const stored = JSON.parse(value);
+    let local = {};
+    try { local = JSON.parse(localStorage.getItem(CFG_KEY) || "{}"); } catch { /* leer */ }
+    cfg = { ...DEFAULTS, ...stored, ...local };
+    if (!cfg.api_key && stored.api_key) cfg.api_key = stored.api_key;
+  } catch { /* egal */ }
+}
+/** Liest das Key-Feld direkt (auch wenn Autofill kein Ereignis auslöst) und speichert. */
+function syncApiKey(fromButton = false) {
+  const v = $("api_key").value.trim();
+  if (v === cfg.api_key && !fromButton) return;
+  const wasEmpty = !cfg.api_key;
+  cfg.api_key = v;
+  if (v && wasEmpty) { cfg.use_ai = true; $("use_ai").checked = true; }   // wer einen Key einträgt, will die KI nutzen
+  saveCfg();
+  updateModeLabel();
+}
 function params(extra = {}) {
   return JSON.stringify({ ...cfg, title: $("title").value, theme: $("theme").value, ...extra });
 }
@@ -101,6 +129,8 @@ function fillSeg(id, values, onChange) {
 }
 function updateModeLabel() {
   const ai = cfg.use_ai && cfg.api_key.trim();
+  $("key-saved").textContent = cfg.api_key ? `✓ Key auf diesem Gerät gespeichert (…${cfg.api_key.slice(-4)})` : "Noch kein Key gespeichert.";
+  $("key-saved").style.color = cfg.api_key ? "var(--mel)" : "";
   const el = $("mode-label");
   el.textContent = ai ? "Modus: KI (Gemini). Bei fehlender Verbindung automatisch Offline-Generator."
     : "Modus: Offline-Generator (Stufenlehre, Kadenzen, Voice Leading).";
@@ -143,7 +173,11 @@ function buildSettings() {
   $("btn-reroll").onclick = reroll;
   $("play_melody").onchange = () => { cfg.play_melody = $("play_melody").checked; saveCfg(); };
   $("use_ai").onchange = () => { cfg.use_ai = $("use_ai").checked; saveCfg(); updateModeLabel(); };
-  $("api_key").oninput = () => { cfg.api_key = $("api_key").value.trim(); saveCfg(); updateModeLabel(); };
+  for (const ev of ["input", "change", "blur", "keyup", "paste"]) $("api_key").addEventListener(ev, () => setTimeout(() => syncApiKey(), 0));
+  $("btn-save-key").onclick = () => { syncApiKey(true); toast(cfg.api_key ? "API-Key gespeichert ✓" : "API-Key entfernt"); };
+  // Sicherheitsnetz: beim Verlassen/Wegwechseln alles speichern
+  document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") { syncApiKey(); saveCfg(); } });
+  window.addEventListener("pagehide", () => { syncApiKey(); saveCfg(); });
   $("model").onchange = () => { cfg.model = $("model").value.trim() || DEFAULTS.model; saveCfg(); };
   $("btn-eye").onclick = () => { const k = $("api_key"); k.type = k.type === "password" ? "text" : "password"; };
 
@@ -712,6 +746,8 @@ function wire() {
 
 (async function main() {
   try {
+    await restoreNativeCfg();
+    if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
     C = await call("init");
     buildSettings();
     wire();
