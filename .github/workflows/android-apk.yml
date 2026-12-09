@@ -5,6 +5,8 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
+permissions:
+  contents: write
 jobs:
   apk:
     runs-on: ubuntu-latest
@@ -36,3 +38,13 @@ jobs:
         with:
           name: PianoSongwriterStudio-apk
           path: android/app/build/outputs/apk/**/*.apk
+      - name: APK als Download veroeffentlichen (Releases -> "Neueste APK")
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          APK=$(ls android/app/build/outputs/apk/*/*.apk | head -1)
+          cp "$APK" PianoSongwriterStudio.apk
+          gh release delete apk-latest --yes --cleanup-tag || true
+          gh release create apk-latest PianoSongwriterStudio.apk --latest \
+            --title "Neueste Android-APK" \
+            --notes "Automatisch gebaut aus Stand ${GITHUB_SHA::7}. Auf dem Handy herunterladen und antippen. Falls Android ein Update ablehnt: alte App zuerst deinstallieren."
