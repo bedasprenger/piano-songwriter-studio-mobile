@@ -30,6 +30,7 @@ jobs:
       - name: APK bauen
         run: |
           cd android
+          chmod +x gradlew
           if [ -f ../keystore/keystore.properties ]; then ./gradlew assembleRelease; else ./gradlew assembleDebug; fi
       - uses: actions/upload-artifact@v4
         with:
