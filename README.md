@@ -5,6 +5,10 @@ Der Musik-Kern ist **derselbe Python-Code** (`piano_songwriter_studio.py`, Versi
 Akkorde, Voice Leading, Text und Melodie, Pianist-Modus, MIDI, Leadsheet und TXT-Vorlage verhalten sich deshalb genau wie auf dem PC.
 Neu gebaut sind nur die Oberfläche (Touch-tauglich) und die Klangausgabe (Web Audio).
 
+## Direkt nutzen
+- **iPad / Browser:** <https://bedasprenger.github.io/piano-songwriter-studio-mobile/>. In Safari öffnen, dann **Teilen → Zum Home-Bildschirm**.
+- **Android-APK:** <https://github.com/bedasprenger/piano-songwriter-studio-mobile/releases/latest>. GitHub baut sie bei jeder Änderung automatisch neu.
+
 ## Was geht
 
 | Funktion | Web / iPad | Android-APK |
