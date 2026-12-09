@@ -1,0 +1,26 @@
+{
+  "name": "piano-songwriter-studio-mobile",
+  "version": "1.4.0",
+  "private": true,
+  "description": "Piano Songwriter Studio als Web-App (PWA) und Android-App (Capacitor)",
+  "scripts": {
+    "prepare-www": "node scripts/prepare-www.mjs",
+    "serve": "node scripts/serve.mjs",
+    "android:add": "npx cap add android && npx capacitor-assets generate --android",
+    "android:sync": "npm run prepare-www && npx cap sync android",
+    "android:apk": "npm run android:sync && cd android && ./gradlew assembleRelease"
+  },
+  "dependencies": {
+    "@capacitor/android": "9.1.1",
+    "@capacitor/core": "9.1.1",
+    "@capacitor/filesystem": "9.0.0",
+    "@capacitor/share": "9.0.2",
+    "@capgo/capacitor-printer": "9.0.0"
+  },
+  "devDependencies": {
+    "@breezystack/lamejs": "1.2.7",
+    "@capacitor/assets": "4.0.0",
+    "@capacitor/cli": "9.1.1",
+    "pyodide": "314.0.8"
+  }
+}

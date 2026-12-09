@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Songwriter Studio</string>
+    <string name="title_activity_main">Piano Songwriter Studio</string>
+    <string name="package_name">ch.songwriter.pianostudio</string>
+    <string name="custom_url_scheme">ch.songwriter.pianostudio</string>
+</resources>

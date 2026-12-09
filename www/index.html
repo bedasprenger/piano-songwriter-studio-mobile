@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#15161a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Songwriter">
+<title>Piano Songwriter Studio</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<div id="splash">
+  <div class="splash-box">
+    <div class="splash-logo">🎹</div>
+    <h1>Piano Songwriter Studio</h1>
+    <p id="splash-text">Wird gestartet …</p>
+    <div class="spinner"></div>
+  </div>
+</div>
+
+<div id="app">
+  <!-- Seitenleiste: Einstellungen -->
+  <aside id="side" aria-label="Einstellungen">
+    <div class="side-head">
+      <div>
+        <div class="brand">🎹 Piano Songwriter Studio</div>
+        <div class="muted small">Harmonie · Text &amp; Melodie · Export</div>
+      </div>
+      <button class="icon-btn only-mobile" id="btn-close-side" aria-label="Schließen">✕</button>
+    </div>
+
+    <h3>Song</h3>
+    <label class="row"><span>Titel</span><input id="title" type="text" placeholder="(automatisch)"></label>
+    <label class="row"><span>Stil</span><select id="style"></select></label>
+    <label class="row"><span>Tonart</span><select id="key"></select></label>
+    <div class="row"><span>Taktart</span><div class="seg" id="ts"></div></div>
+    <div class="row"><span>Übergänge</span><div class="seg" id="transitions"></div></div>
+    <label class="row"><span>Tempo</span><input id="bpm" type="range" min="50" max="200" step="1"><b id="bpm-label" class="accent">96 BPM</b></label>
+
+    <h3>Text &amp; Melodie</h3>
+    <label class="row"><span>Sprache</span><select id="language"></select></label>
+    <label class="row"><span>Thema</span><input id="theme" type="text" placeholder="z. B. Sehnsucht"></label>
+    <label class="row"><span>Kontur</span><select id="contour"></select></label>
+    <label class="row"><span>Rhythmik</span><select id="rhythm"></select></label>
+
+    <h3>Wiedergabe</h3>
+    <label class="row"><span>Anschlag</span><select id="play_mode"></select></label>
+    <div class="row"><span>Variante</span><div class="seg" id="variant"></div></div>
+    <div class="row"><span>Muster</span><select id="pattern"></select><button class="icon-btn" id="btn-reroll" title="Neu würfeln">🎲</button></div>
+    <label class="check"><input id="play_melody" type="checkbox" checked> Melodie beim Akkord-Tippen mitspielen</label>
+
+    <h3>KI (Google Gemini)</h3>
+    <label class="check"><input id="use_ai" type="checkbox"> KI verwenden (sonst Offline-Generator)</label>
+    <div class="row"><span>API-Key</span><input id="api_key" type="password" placeholder="AIza…" autocomplete="off"><button class="icon-btn" id="btn-eye" title="Anzeigen">👁</button></div>
+    <label class="row"><span>Modell</span><input id="model" list="models" type="text"><datalist id="models"></datalist></label>
+    <p id="mode-label" class="muted small"></p>
+
+    <h3>Export</h3>
+    <button class="btn export" id="btn-midi">💾 Als MIDI speichern (.mid)</button>
+    <button class="btn export" id="btn-mp3">🎧 Als MP3 mit Klavierklang (.mid + .mp3)</button>
+    <button class="btn export" id="btn-txt">📝 Songtext + Style als TXT-Vorlage</button>
+    <div class="row"><span>Leadsheet</span><div class="seg" id="leadsheet_format"></div></div>
+    <button class="btn export" id="btn-leadsheet">🖨 Druckbares A4-Leadsheet (HTML/PDF)</button>
+    <p class="muted small" id="version-label"></p>
+  </aside>
+  <div id="side-backdrop"></div>
+
+  <main id="main">
+    <div class="toolbar panel">
+      <div class="tb-row">
+        <button class="icon-btn only-mobile" id="btn-open-side" aria-label="Einstellungen">☰</button>
+        <button class="btn primary" id="btn-generate">🎲 Song generieren</button>
+        <button class="btn" id="btn-lyrics">✍ Text &amp; Melodie neu</button>
+        <button class="btn" id="btn-melody">🎵 Nur Melodie neu</button>
+        <span class="hist">
+          <button class="icon-btn" id="btn-hist-prev">◀</button>
+          <span id="hist-label" class="muted">Melodie –</span>
+          <button class="icon-btn" id="btn-hist-next">▶</button>
+        </span>
+        <button class="btn play" id="btn-play">▶ Song abspielen</button>
+        <button class="btn stop" id="btn-stop">■ Stop</button>
+      </div>
+      <div id="info" class="muted small"></div>
+    </div>
+
+    <div id="timeline"></div>
+
+    <div class="panel builder">
+      <div class="tb-row">
+        <b class="accent">🧱 Song-Builder</b>
+        <select id="form-preset"></select>
+        <span id="form-add"></span>
+        <span class="form-tools">
+          <button class="icon-btn" id="btn-form-left" title="Nach links">◀</button>
+          <button class="icon-btn" id="btn-form-right" title="Nach rechts">▶</button>
+          <button class="icon-btn" id="btn-form-dup" title="Verdoppeln">⧉</button>
+          <button class="icon-btn" id="btn-form-del" title="Entfernen">✕</button>
+        </span>
+      </div>
+      <div id="form-info" class="muted small"></div>
+      <div id="form-strip"></div>
+    </div>
+    <div class="kb-spacer"></div>
+  </main>
+
+  <div id="kb-panel" class="panel">
+    <div id="chord-label">Akkord antippen, um ihn zu hören und auf der Klaviatur zu sehen.</div>
+    <div id="kb-legend" class="small">
+      <span class="kb-ctl"><button class="icon-btn play-mini" id="btn-play2" title="Song abspielen">▶</button><button class="icon-btn stop-mini" id="btn-stop2" title="Stop">■</button></span>
+      <span style="color:var(--lh)">■ Linke Hand</span>
+      <span style="color:var(--rh)">■ Rechte Hand</span>
+      <span style="color:var(--mel)">■ Melodie</span>
+      <span class="muted hide-narrow">Akkordkarten: grün = Tonika · blau = Subdominante · rot = Dominante</span>
+    </div>
+    <div id="kb-scroll"><canvas id="keyboard" height="120"></canvas></div>
+  </div>
+  <div id="status">Bereit.</div>
+</div>
+
+<div id="sheet" hidden>
+  <div class="sheet-bar">
+    <b>Leadsheet</b>
+    <span class="spacer"></span>
+    <button class="btn" id="btn-sheet-print">🖨 Drucken / PDF</button>
+    <button class="btn" id="btn-sheet-save">💾 Speichern / Teilen</button>
+    <button class="btn stop" id="btn-sheet-close">✕ Schließen</button>
+  </div>
+  <iframe id="sheet-frame" title="Leadsheet"></iframe>
+</div>
+
+<div id="toast" hidden></div>
+
+<script type="module" src="app.js"></script>
+</body>
+</html>

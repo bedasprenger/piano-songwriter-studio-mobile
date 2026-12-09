@@ -1,0 +1,37 @@
+# Baut die Android-APK in der Cloud (GitHub Actions), ohne lokale Installation.
+# Optional: Secrets KEYSTORE_BASE64 und KEYSTORE_PASSWORD fuer eine gleichbleibende Signatur.
+name: Android-APK bauen
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24 }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 21 }
+      - name: Signatur-Schluessel aus Secrets
+        env:
+          KS: ${{ secrets.KEYSTORE_BASE64 }}
+          PW: ${{ secrets.KEYSTORE_PASSWORD }}
+        run: |
+          if [ -n "$KS" ]; then
+            mkdir -p keystore
+            echo "$KS" | base64 -d > keystore/songwriter-release.jks
+            printf 'storeFile=songwriter-release.jks\nstorePassword=%s\nkeyAlias=songwriter\nkeyPassword=%s\n' "$PW" "$PW" > keystore/keystore.properties
+          fi
+      - run: npm ci || npm install
+      - run: npm run prepare-www
+      - run: npx cap sync android
+      - name: APK bauen
+        run: |
+          cd android
+          if [ -f ../keystore/keystore.properties ]; then ./gradlew assembleRelease; else ./gradlew assembleDebug; fi
+      - uses: actions/upload-artifact@v4
+        with:
+          name: PianoSongwriterStudio-apk
+          path: android/app/build/outputs/apk/**/*.apk

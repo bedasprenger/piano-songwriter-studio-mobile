@@ -1,0 +1,11 @@
+{
+  "appId": "ch.songwriter.pianostudio",
+  "appName": "Piano Songwriter Studio",
+  "webDir": "www",
+  "android": {
+    "backgroundColor": "#15161a"
+  },
+  "plugins": {
+    "SplashScreen": { "backgroundColor": "#15161a" }
+  }
+}
