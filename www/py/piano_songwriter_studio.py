@@ -80,7 +80,7 @@ except ImportError:  # pragma: no cover
 
 
 APP_NAME = "Piano Songwriter Studio"
-APP_VERSION = "1.4.0"
+APP_VERSION = "1.5.0"
 
 # ============================================================================
 # 1. MUSIKTHEORIE – Grundlagen
@@ -4245,16 +4245,43 @@ LANG_PROMPT = {"Hochdeutsch": "German vocals", "Schweizerdeutsch (Mundart)": "Sw
 TS_PROMPT = {"4/4": "", "3/4": "3/4 waltz time", "6/8": "6/8 time", "5/4": "5/4 odd meter", "7/8": "7/8 odd meter"}
 
 
-def build_lyrics_template(song: dict, mode: str = "Pianist", with_melody: bool = True) -> str:
-    """Textvorlage mit Style-Zeile (englisch, kompakt) und Songtext mit Abschnitts-Tags entlang des Ablaufs."""
-    form = form_of(song)
-    labels = form_labels(form)
+def style_prompt_line(song: dict) -> str:
+    """Kompakte englische Style-Zeile für das Style-Feld von Suno/Udio."""
     style_bits = [STYLE_PROMPTS.get(song["style"], song["style"]),
                   f"{song['bpm']} BPM", f"key of {key_international(song['tonic'], song['mode'])}",
                   TS_PROMPT.get(song["ts"], ""), LANG_PROMPT.get(song.get("language", ""), "vocals")]
     if song.get("theme"):
         style_bits.append(f"theme: {song['theme']}")
-    style_line = ", ".join(b for b in style_bits if b)
+    return ", ".join(b for b in style_bits if b)
+
+
+def tagged_lyrics_lines(song: dict, instrumental: str = "") -> list[str]:
+    """Songtext entlang des Ablaufs mit [Abschnitts-Tags]; Teile ohne Text bekommen `instrumental` (oder nur den Tag)."""
+    form = form_of(song)
+    lines: list[str] = []
+    verse_seen = 0
+    for name, label in zip(form, form_labels(form)):
+        sec = song["sections"][section_index(song, name)]
+        tag = label.replace("Chorus 1", "Chorus").replace("Chorus 2", "Chorus").replace("Chorus 3", "Chorus")
+        tag = re.sub(r"^(Chorus|Pre-Chorus|Bridge|Intro|Outro) \d+$", r"\1", tag)
+        lines.append(f"[{tag}]")
+        text = list(sec.get("lines") or [])
+        if name == "Verse":
+            verse_seen += 1
+            if verse_seen % 2 == 0 and sec.get("lines2"):
+                text = list(sec["lines2"])
+        if not text and instrumental:
+            lines.append(instrumental)
+        lines += text
+        lines.append("")
+    return lines
+
+
+def build_lyrics_template(song: dict, mode: str = "Pianist", with_melody: bool = True) -> str:
+    """Textvorlage mit Style-Zeile (englisch, kompakt) und Songtext mit Abschnitts-Tags entlang des Ablaufs."""
+    form = form_of(song)
+    labels = form_labels(form)
+    style_line = style_prompt_line(song)
     lines = []
     title = song.get("title") or "Unbenannter Song"
     lines += [f"TITEL: {title}", "",
@@ -4267,21 +4294,7 @@ def build_lyrics_template(song: dict, mode: str = "Pianist", with_melody: bool =
     if song.get("concept"):
         lines.append(f"- Konzept: {song['concept']}")
     lines += ["- Ablauf: " + " – ".join(labels), "", "LYRICS (Text-Feld, mit Abschnitts-Tags):", ""]
-    verse_seen = 0
-    for name, label in zip(form, labels):
-        sec = song["sections"][section_index(song, name)]
-        tag = label.replace("Chorus 1", "Chorus").replace("Chorus 2", "Chorus").replace("Chorus 3", "Chorus")
-        tag = re.sub(r"^(Chorus|Pre-Chorus|Bridge|Intro|Outro) \d+$", r"\1", tag)
-        lines.append(f"[{tag}]")
-        text = list(sec.get("lines") or [])
-        if name == "Verse":
-            verse_seen += 1
-            if verse_seen % 2 == 0 and sec.get("lines2"):
-                text = list(sec["lines2"])
-        if not text:
-            lines.append("(Piano)")
-        lines += text
-        lines.append("")
+    lines += tagged_lyrics_lines(song, "(Piano)")
     lines += ["AKKORDE (Referenz):"]
     for name in dict.fromkeys(form):
         sec = song["sections"][section_index(song, name)]
@@ -4293,6 +4306,77 @@ def build_lyrics_template(song: dict, mode: str = "Pianist", with_melody: bool =
 def export_lyrics_template(song: dict, path: str, mode: str = "Pianist") -> str:
     Path(path).write_text(build_lyrics_template(song, mode), encoding="utf-8")
     return path
+
+
+
+# ============================================================================
+# 8d. ÜBERGABE AN SUNO (Songtext + Style direkt in die Felder der Create-Seite)
+# ----------------------------------------------------------------------------
+# Suno hat keine offizielle Schnittstelle zum Vorbefüllen. Darum: Die App öffnet
+# suno.com/create mit den Songdaten im Anker (#pss=…, verlässt das Gerät nicht
+# Richtung Suno-Server) und legt sie zusätzlich als „PSS-SUNO:…“ in die
+# Zwischenablage. Ein einmal eingerichtetes Lesezeichen („Bookmarklet“) liest die
+# Daten dort aus und füllt Lyrics, Style und Titel in Sunos Custom-Modus aus.
+# ============================================================================
+SUNO_CREATE_URL = "https://suno.com/create"
+SUNO_CLIP_PREFIX = "PSS-SUNO:"
+SUNO_STYLE_MAX = 1000
+SUNO_LYRICS_MAX = 5000
+SUNO_TITLE_MAX = 80
+
+SUNO_BOOKMARKLET_JS = r"""(function(){
+var K='pss=',P='PSS-SUNO:',M='Keine Songdaten gefunden. In Piano Songwriter Studio zuerst „An Suno übergeben“ → „Suno öffnen“ wählen.';
+function dec(s){s=s.replace(/-/g,'+').replace(/_/g,'/');while(s.length%4)s+='=';var b=atob(s),u=new Uint8Array(b.length);for(var i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return JSON.parse(new TextDecoder().decode(u));}
+function vis(e){var r=e.getBoundingClientRect();return r.width>0&&r.height>0;}
+function lab(e){return [e.placeholder,e.getAttribute('aria-label'),e.getAttribute('data-placeholder'),e.getAttribute('name'),e.id].join(' ').toLowerCase();}
+function all(q){return [].slice.call(document.querySelectorAll(q)).filter(vis);}
+function put(e,v){e.focus();if(e.isContentEditable){document.execCommand('selectAll',false,null);document.execCommand('insertText',false,v);}else{var d=Object.getOwnPropertyDescriptor(Object.getPrototypeOf(e),'value');d.set.call(e,v);e.dispatchEvent(new Event('input',{bubbles:true}));e.dispatchEvent(new Event('change',{bubbles:true}));}}
+function fields(){var t=all('textarea,[contenteditable="true"]'),L=null,S=null,T=null;
+t.forEach(function(e){var l=lab(e);if(/exclude|negative|ausschlie/.test(l))return;if(!L&&/lyric|songtext/.test(l))L=e;else if(!S&&/style|genre|stil/.test(l))S=e;});
+var r=t.filter(function(e){return e!==L&&e!==S&&!/exclude|negative|ausschlie/.test(lab(e));});
+if(!L&&r.length)L=r.shift();if(!S&&r.length)S=r.shift();
+all('input').forEach(function(e){if(!T&&/title|titel/.test(lab(e)))T=e;});return {L:L,S:S,T:T};}
+function custom(){all('button,[role=tab],[role=radio]').forEach(function(b){if(/^\s*(custom|advanced|benutzerdefiniert|erweitert)\s*$/i.test(b.textContent||''))b.click();});}
+function run(d){var n=0;(function go(){var f=fields();if((!f.L||!f.S)&&n<25){if(n===0)custom();n++;return setTimeout(go,300);}
+var ok=[],miss=[];if(f.L){put(f.L,d.l||'');ok.push('Songtext');}else miss.push('Songtext');if(f.S){put(f.S,d.s||'');ok.push('Style');}else miss.push('Style');if(f.T&&d.t){put(f.T,d.t);ok.push('Titel');}
+if(miss.length)alert('Eingefügt: '+(ok.join(', ')||'nichts')+'\nNicht gefunden: '+miss.join(', ')+'\nIn Suno auf „Custom“/„Advanced“ wechseln und das Lesezeichen nochmals antippen.');})();}
+function go(b64){if(!/(^|\.)suno\.com$/.test(location.hostname)||location.pathname.indexOf('/create')!==0){location.href='https://suno.com/create#'+K+b64;return;}run(dec(b64));}
+var h=location.hash,i=h.indexOf(K);if(i>=0){try{return go(decodeURIComponent(h.slice(i+K.length)));}catch(e){}}
+if(navigator.clipboard&&navigator.clipboard.readText){navigator.clipboard.readText().then(function(t){t=(t||'').trim();if(t.indexOf(P)===0)go(t.slice(P.length));else alert(M);},function(){alert(M);});}else alert(M);
+})();"""
+
+
+def suno_bookmarklet() -> str:
+    """Einzeiliger javascript:-Link, der in Suno Songtext, Style und Titel einfügt."""
+    from urllib.parse import quote
+    js = "".join(line.strip() for line in SUNO_BOOKMARKLET_JS.splitlines())
+    return "javascript:" + quote(js, safe="(){}[];,.=+-*/!?:'&|<>^~$@_")
+
+
+def suno_lyrics(song: dict) -> str:
+    """Songtext für Sunos Lyrics-Feld: nur Abschnitts-Tags und Text (Instrumentalteile nur als Tag)."""
+    return "\n".join(tagged_lyrics_lines(song)).strip() + "\n"
+
+
+def suno_payload(song: dict) -> dict:
+    """Die drei Felder für Suno – Style, Songtext, Titel (auf Sunos Längen begrenzt)."""
+    return {"s": style_prompt_line(song)[:SUNO_STYLE_MAX],
+            "l": suno_lyrics(song)[:SUNO_LYRICS_MAX],
+            "t": (song.get("title") or "")[:SUNO_TITLE_MAX]}
+
+
+def suno_encode(payload: dict) -> str:
+    import base64
+    raw = json.dumps(payload, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
+    return base64.urlsafe_b64encode(raw).decode("ascii").rstrip("=")
+
+
+def suno_open_url(payload: dict) -> str:
+    return f"{SUNO_CREATE_URL}#pss={suno_encode(payload)}"
+
+
+def suno_clipboard_text(payload: dict) -> str:
+    return SUNO_CLIP_PREFIX + suno_encode(payload)
 
 
 # ============================================================================
@@ -4824,6 +4908,8 @@ class StudioApp(ctk.CTk if ctk else object):
                       hover_color="#346ea6", command=self.save_mp3).pack(fill="x", padx=12, pady=3)
         ctk.CTkButton(side, text="📝  Songtext + Style als TXT-Vorlage", fg_color="#2c5c8a",
                       hover_color="#346ea6", command=self.save_lyrics_txt).pack(fill="x", padx=12, pady=3)
+        ctk.CTkButton(side, text="🎵  Songtext + Style an Suno übergeben", fg_color="#7c3aed",
+                      hover_color="#8b5cf6", command=self.open_suno_dialog).pack(fill="x", padx=12, pady=3)
         self.var_ls_orient = tk.StringVar(value=self.cfg.get("leadsheet_format", "A4 hoch"))
         row("Leadsheet", lambda f: ctk.CTkSegmentedButton(f, values=LEADSHEET_FORMATS, variable=self.var_ls_orient))
         ctk.CTkButton(side, text="🖨  Druckbares A4-Leadsheet (HTML/PDF)", fg_color="#2c5c8a",
@@ -5695,6 +5781,85 @@ class StudioApp(ctk.CTk if ctk else object):
             self.set_status(f"Textvorlage gespeichert: {path}")
         except Exception as exc:
             messagebox.showerror(APP_NAME, f"TXT-Export fehlgeschlagen:\n{exc}")
+
+    # ---------------- Übergabe an Suno
+    def _to_clipboard(self, text: str):
+        self.clipboard_clear()
+        self.clipboard_append(text)
+        self.update()
+
+    def open_suno_dialog(self):
+        """Fenster mit Style, Songtext und Titel für Suno: kopieren oder per Lesezeichen automatisch einfügen."""
+        if not self.song:
+            return
+        data = suno_payload(self.song)
+        win = ctk.CTkToplevel(self)
+        win.title("An Suno übergeben")
+        win.geometry("640x780")
+        win.transient(self)
+        win.after(200, win.lift)
+        win.grid_columnconfigure(0, weight=1)
+        small = ctk.CTkFont(size=12)
+        bold = ctk.CTkFont(size=13, weight="bold")
+        msg = tk.StringVar(value="")
+
+        def label(r, text):
+            ctk.CTkLabel(win, text=text, font=bold, anchor="w").grid(row=r, column=0, sticky="w", padx=14, pady=(10, 2))
+
+        def copy(get, what):
+            self._to_clipboard(get())
+            msg.set(f"{what} kopiert – in Suno ins Feld „{what}“ einfügen (Strg+V).")
+
+        label(0, "Titel")
+        ent_title = ctk.CTkEntry(win)
+        ent_title.insert(0, data["t"])
+        ent_title.grid(row=1, column=0, sticky="ew", padx=14)
+
+        label(2, "Style (Suno: „Style of Music“)")
+        txt_style = ctk.CTkTextbox(win, height=80, wrap="word")
+        txt_style.insert("1.0", data["s"])
+        txt_style.grid(row=3, column=0, sticky="ew", padx=14)
+        get_style = lambda: txt_style.get("1.0", "end").strip()
+        ctk.CTkButton(win, text="📋 Style kopieren", width=170, fg_color=COL_CARD, hover_color=COL_CARD_HOVER,
+                      command=lambda: copy(get_style, "Style")).grid(row=4, column=0, sticky="e", padx=14, pady=4)
+
+        label(5, "Songtext (Suno: „Lyrics“)")
+        txt_lyr = ctk.CTkTextbox(win, wrap="word")
+        txt_lyr.insert("1.0", data["l"])
+        txt_lyr.grid(row=6, column=0, sticky="nsew", padx=14)
+        win.grid_rowconfigure(6, weight=1)
+        get_lyr = lambda: txt_lyr.get("1.0", "end").strip() + "\n"
+        ctk.CTkButton(win, text="📋 Songtext kopieren", width=170, fg_color=COL_CARD, hover_color=COL_CARD_HOVER,
+                      command=lambda: copy(get_lyr, "Lyrics")).grid(row=7, column=0, sticky="e", padx=14, pady=4)
+
+        def open_suno():
+            payload = {"s": get_style()[:SUNO_STYLE_MAX], "l": get_lyr()[:SUNO_LYRICS_MAX],
+                       "t": ent_title.get().strip()[:SUNO_TITLE_MAX]}
+            self._to_clipboard(suno_clipboard_text(payload))
+            webbrowser.open(suno_open_url(payload))
+            msg.set("Suno ist geöffnet. Dort das Lesezeichen „Suno füllen“ anklicken – Songtext, Style und Titel "
+                    "werden eingefügt. (Ohne Lesezeichen: Felder oben einzeln kopieren.)")
+            self.set_status("Song an Suno übergeben.")
+
+        ctk.CTkButton(win, text="🚀  Suno öffnen und automatisch einfügen", height=40, fg_color="#7c3aed",
+                      hover_color="#8b5cf6", font=bold, command=open_suno).grid(row=8, column=0, sticky="ew",
+                                                                               padx=14, pady=(8, 4))
+        ctk.CTkLabel(win, textvariable=msg, text_color=COL_ACTIVE, wraplength=600, justify="left",
+                     font=small).grid(row=9, column=0, sticky="w", padx=14)
+
+        def copy_bm():
+            self._to_clipboard(suno_bookmarklet())
+            msg.set("Lesezeichen-Code kopiert. Jetzt im Browser ein Lesezeichen anlegen, Name „Suno füllen“, "
+                    "und als Adresse (URL) den Code einfügen.")
+
+        info = ("Einmalig einrichten: Suno bietet keine Schnittstelle zum Vorbefüllen. Darum fügt ein kleines "
+                "Browser-Lesezeichen die Texte ein. Code kopieren, im Browser ein neues Lesezeichen (Strg+D, dann "
+                "„Bearbeiten“/„Mehr“) mit Name „Suno füllen“ anlegen und als URL den Code einfügen. "
+                "Danach: „Suno öffnen …“ hier klicken, bei Suno eingeloggt sein und das Lesezeichen anklicken.")
+        ctk.CTkLabel(win, text=info, text_color=COL_MUTED, wraplength=600, justify="left",
+                     font=small).grid(row=10, column=0, sticky="w", padx=14, pady=(10, 4))
+        ctk.CTkButton(win, text="🔖 Lesezeichen-Code kopieren", fg_color=COL_CARD, hover_color=COL_CARD_HOVER,
+                      command=copy_bm).grid(row=11, column=0, sticky="w", padx=14, pady=(0, 14))
 
     def open_leadsheet(self):
         if not self.song:

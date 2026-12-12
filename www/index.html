@@ -67,6 +67,7 @@
     <button class="btn export" id="btn-midi">💾 Als MIDI speichern (.mid)</button>
     <button class="btn export" id="btn-mp3">🎧 Als MP3 mit Klavierklang (.mid + .mp3)</button>
     <button class="btn export" id="btn-txt">📝 Songtext + Style als TXT-Vorlage</button>
+    <button class="btn export suno" id="btn-suno">🎵 Songtext + Style an Suno übergeben</button>
     <div class="row"><span>Leadsheet</span><div class="seg" id="leadsheet_format"></div></div>
     <button class="btn export" id="btn-leadsheet">🖨 Druckbares A4-Leadsheet (HTML/PDF)</button>
     <p class="muted small" id="version-label"></p>
@@ -125,6 +126,40 @@
   <div id="status">Bereit.</div>
 </div>
 
+<div id="suno" hidden>
+  <div class="sheet-bar">
+    <b>An Suno übergeben</b>
+    <span class="spacer"></span>
+    <button class="btn stop" id="btn-suno-close">✕ Schließen</button>
+  </div>
+  <div class="suno-body">
+    <label class="suno-label" for="suno-title">Titel</label>
+    <input id="suno-title" type="text">
+    <div class="suno-head"><label class="suno-label" for="suno-style">Style (Suno: „Style of Music“)</label>
+      <button class="btn" id="btn-suno-copy-style">📋 Style kopieren</button></div>
+    <textarea id="suno-style" rows="3"></textarea>
+    <div class="suno-head"><label class="suno-label" for="suno-lyrics">Songtext (Suno: „Lyrics“)</label>
+      <button class="btn" id="btn-suno-copy-lyrics">📋 Songtext kopieren</button></div>
+    <textarea id="suno-lyrics" rows="12"></textarea>
+    <button class="btn primary suno-go" id="btn-suno-open">🚀 Suno öffnen und automatisch einfügen</button>
+    <p id="suno-msg" class="small"></p>
+    <details id="suno-setup">
+      <summary>Einmalig einrichten: Lesezeichen „Suno füllen“</summary>
+      <p class="small">Suno bietet keine Schnittstelle zum Vorbefüllen. Darum fügt ein kleines Browser-Lesezeichen
+        Songtext, Style und Titel in Sunos Felder ein. So geht's:</p>
+      <ol class="small">
+        <li>„Lesezeichen-Code kopieren“ tippen.</li>
+        <li>Im Browser irgendeine Seite als Lesezeichen speichern, dann das Lesezeichen bearbeiten:
+          Name <b>Suno füllen</b>, als Adresse/URL den kopierten Code einfügen.</li>
+        <li>Am PC geht es auch so: den Knopf <a id="suno-bm-link" href="#">🔖 Suno füllen</a> in die Lesezeichenleiste ziehen.</li>
+      </ol>
+      <p class="small"><b>Benutzen:</b> Hier „Suno öffnen …“ tippen (bei Suno eingeloggt sein), dann das Lesezeichen aufrufen.
+        iPad/Safari: Lesezeichen-Symbol → „Suno füllen“. Android/Chrome: in die Adressleiste „Suno füllen“ tippen
+        und den Lesezeichen-Vorschlag antippen. Fehlt ein Feld, in Suno auf „Custom“ wechseln und nochmals aufrufen.</p>
+      <button class="btn" id="btn-suno-bm">🔖 Lesezeichen-Code kopieren</button>
+    </details>
+  </div>
+</div>
 <div id="sheet" hidden>
   <div class="sheet-bar">
     <b>Leadsheet</b>

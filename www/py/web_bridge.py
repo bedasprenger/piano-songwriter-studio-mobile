@@ -472,6 +472,14 @@ def lyrics_txt(params: str) -> str:
                "text": P.build_lyrics_template(song, p.get("play_mode", "Pianist"))})
 
 
+def suno(params: str) -> str:
+    """Felder für Suno (Style, Songtext, Titel) und das Lesezeichen, das sie dort einfügt."""
+    song = _song()
+    return _j({"payload": P.suno_payload(song), "bookmarklet": P.suno_bookmarklet(),
+               "create_url": P.SUNO_CREATE_URL, "clip_prefix": P.SUNO_CLIP_PREFIX,
+               "max": {"s": P.SUNO_STYLE_MAX, "l": P.SUNO_LYRICS_MAX, "t": P.SUNO_TITLE_MAX}})
+
+
 def leadsheet(params: str) -> str:
     p = json.loads(params)
     song = _song()

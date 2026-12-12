@@ -77,10 +77,10 @@ call gradlew.bat assembleRelease
 set ERR=%ERRORLEVEL%
 popd
 if not "%ERR%"=="0" goto :fail
-copy /y android\app\build\outputs\apk\release\app-release.apk "PianoSongwriterStudio-1.4.0.apk" >nul
+copy /y android\app\build\outputs\apk\release\app-release.apk "PianoSongwriterStudio-1.5.0.apk" >nul
 echo.
 echo ===========================================================================
-echo  Fertig:  %CD%\PianoSongwriterStudio-1.4.0.apk
+echo  Fertig:  %CD%\PianoSongwriterStudio-1.5.0.apk
 echo  Aufs Handy kopieren (USB, Google Drive, Mail ...) und dort antippen.
 echo  Beim ersten Mal "Installation aus unbekannten Quellen" fuer die
 echo  Datei-App erlauben.
