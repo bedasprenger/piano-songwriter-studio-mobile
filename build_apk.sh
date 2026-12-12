@@ -23,5 +23,5 @@ if [ ! -f keystore/keystore.properties ]; then
   echo "Neuer Schluessel in keystore/ - bitte sichern."
 fi
 (cd android && ./gradlew assembleRelease)
-cp android/app/build/outputs/apk/release/app-release.apk PianoSongwriterStudio-1.4.0.apk
-echo "Fertig: $(pwd)/PianoSongwriterStudio-1.4.0.apk"
+cp android/app/build/outputs/apk/release/app-release.apk PianoSongwriterStudio-1.5.0.apk
+echo "Fertig: $(pwd)/PianoSongwriterStudio-1.5.0.apk"

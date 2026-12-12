@@ -1,6 +1,6 @@
 {
   "name": "piano-songwriter-studio-mobile",
-  "version": "1.4.0",
+  "version": "1.5.0",
   "private": true,
   "description": "Piano Songwriter Studio als Web-App (PWA) und Android-App (Capacitor)",
   "scripts": {

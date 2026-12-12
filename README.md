@@ -1,7 +1,7 @@
 # Piano Songwriter Studio – Web-App, Android-APK und iPad
 
 Dieselbe App wie die Windows-Version, aber für **Browser, Android (APK) und iPad**.
-Der Musik-Kern ist **derselbe Python-Code** (`piano_songwriter_studio.py`, Version 1.4.0). Er läuft unverändert im Browser über [Pyodide](https://pyodide.org) (Python als WebAssembly).
+Der Musik-Kern ist **derselbe Python-Code** (`piano_songwriter_studio.py`, Version 1.5.0). Er läuft unverändert im Browser über [Pyodide](https://pyodide.org) (Python als WebAssembly).
 Akkorde, Voice Leading, Text und Melodie, Pianist-Modus, MIDI, Leadsheet und TXT-Vorlage verhalten sich deshalb genau wie auf dem PC.
 Neu gebaut sind nur die Oberfläche (Touch-tauglich) und die Klangausgabe (Web Audio).
 
@@ -21,11 +21,21 @@ Neu gebaut sind nur die Oberfläche (Touch-tauglich) und die Klangausgabe (Web A
 | MIDI-Export (im Pianist-Modus 2 Dateien) | Download | Ordner „Dokumente/PianoSongwriterStudio“ + Teilen |
 | MP3 mit Klavierklang (192 kbit/s, Stereo) | ✔ | ✔ |
 | TXT-Vorlage (Suno/Udio) | ✔ | ✔ |
+| Songtext + Style an Suno übergeben (Kopieren oder Lesezeichen „Suno füllen“) | ✔ | ✔ |
 | A4-Leadsheet (hoch/quer) mit Druck bzw. „Als PDF speichern“ | ✔ | ✔ (Android-Druckdialog) |
 | Gemini-KI (eigener API-Key) mit Offline-Fallback | ✔ | ✔ |
 | Läuft offline (ohne KI) | nach dem ersten Laden | immer |
 
 Die Einstellungen und der API-Key werden nur auf dem Gerät gespeichert. In der Android-App liegen sie zusätzlich im System-Speicher der App. Mit **💾 API-Key speichern** wird der Key sofort gesichert, und darunter steht zur Kontrolle „✓ Key auf diesem Gerät gespeichert“.
+
+### Songtext und Style an Suno übergeben
+
+Suno bietet keine offizielle Schnittstelle, mit der eine andere App die Felder „Lyrics“ und „Style of Music“ vorbefüllen kann. **🎵 Songtext + Style an Suno übergeben** öffnet deshalb ein Fenster mit Titel, Style und Songtext (dort noch änderbar) und bietet zwei Wege:
+
+1. **Automatisch:** „🚀 Suno öffnen und automatisch einfügen“ öffnet `suno.com/create` mit den Songdaten im Adress-Anker (`#pss=…`, wird nicht an Suno gesendet) und legt sie zusätzlich in die Zwischenablage. Dort das Lesezeichen **„Suno füllen“** aufrufen: Es wechselt bei Bedarf in den Custom-Modus und füllt Lyrics, Style und Titel. Das Lesezeichen wird einmalig eingerichtet („🔖 Lesezeichen-Code kopieren“, dann ein Lesezeichen mit diesem Code als Adresse anlegen; am PC einfach in die Lesezeichenleiste ziehen).
+2. **Von Hand:** „📋 Style kopieren“ und „📋 Songtext kopieren“ und jeweils in Suno einfügen.
+
+Ändert Suno seine Seite, findet das Lesezeichen ein Feld eventuell nicht mehr. Es meldet dann, was fehlt, und der Weg über Kopieren funktioniert weiterhin.
 
 > **iPad:** Safari und die App auf dem Home-Bildschirm haben getrennte Speicher. Den Key deshalb einmal **in der Homescreen-App** eintragen.
 
@@ -44,7 +54,7 @@ Im Cloud-Arbeitsbereich konnte die APK nicht gebaut werden, weil die Google-Serv
    - legt beim ersten Mal einen eigenen Signatur-Schlüssel in `keystore\` an,
    - baut die APK.
 
-   Danach liegt **`PianoSongwriterStudio-1.4.0.apk`** im Ordner.
+   Danach liegt **`PianoSongwriterStudio-1.5.0.apk`** im Ordner.
 
 > **Den Ordner `keystore\` sichern!** Ein späteres Update lässt sich nur mit demselben Schlüssel über die installierte App installieren. Sonst musst du die alte App zuerst deinstallieren.
 

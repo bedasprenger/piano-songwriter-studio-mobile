@@ -698,6 +698,67 @@ async function saveTxt() {
   setStatus("Textvorlage – " + (await saveFiles([{ name: res.name, blob: new Blob([res.text], { type: MIME.txt }) }])));
 }
 
+// ------------------------------------------------------------------ Übergabe an Suno
+// Suno hat keine Schnittstelle zum Vorbefüllen: Die App öffnet suno.com/create mit den Daten im Anker (#pss=…)
+// und legt sie zusätzlich in die Zwischenablage. Das Lesezeichen „Suno füllen“ fügt sie dort in die Felder ein.
+let sunoInfo = null;
+
+/** Kopiert synchron (innerhalb des Tipp-Ereignisses, auch iOS/Android-WebView), sonst über die Clipboard-API. */
+function copyText(text) {
+  let ok = false;
+  const ta = document.createElement("textarea");
+  ta.value = text;
+  ta.setAttribute("readonly", "");
+  ta.style.cssText = "position:fixed;top:0;left:0;opacity:0;";
+  document.body.appendChild(ta);
+  ta.focus();
+  ta.select();
+  ta.setSelectionRange(0, text.length);
+  try { ok = document.execCommand("copy"); } catch { ok = false; }
+  ta.remove();
+  if (!ok && navigator.clipboard) { navigator.clipboard.writeText(text).catch(() => {}); ok = true; }
+  return ok;
+}
+function b64url(str) {
+  const bytes = new TextEncoder().encode(str);
+  let bin = "";
+  for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+  return btoa(bin).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+}
+function sunoPayload() {
+  const m = sunoInfo.max;
+  let l = $("suno-lyrics").value.trim();
+  return { s: $("suno-style").value.trim().slice(0, m.s), l: (l ? l + "\n" : "").slice(0, m.l),
+           t: $("suno-title").value.trim().slice(0, m.t) };
+}
+async function openSuno() {
+  if (!view) return;
+  stopPlayback();
+  sunoInfo = await call("suno", params());
+  $("suno-title").value = sunoInfo.payload.t;
+  $("suno-style").value = sunoInfo.payload.s;
+  $("suno-lyrics").value = sunoInfo.payload.l;
+  $("suno-bm-link").href = sunoInfo.bookmarklet;
+  $("suno-msg").textContent = "";
+  $("suno").hidden = false;
+  $("app").classList.remove("side-open");
+}
+function sunoGo() {
+  const enc = b64url(JSON.stringify(sunoPayload()));
+  copyText(sunoInfo.clip_prefix + enc);
+  const a = document.createElement("a");
+  a.href = sunoInfo.create_url + "#pss=" + enc;
+  a.target = "_blank";
+  a.rel = "noopener";
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  $("suno-msg").textContent = "Suno ist geöffnet: dort das Lesezeichen „Suno füllen“ aufrufen – Songtext, Style und Titel " +
+    "werden eingefügt. Die Daten liegen auch in der Zwischenablage: Öffnet sich Suno in einem Fenster ohne Lesezeichen, " +
+    "Suno im normalen Browser öffnen und das Lesezeichen dort aufrufen.";
+  setStatus("Song an Suno übergeben.");
+}
+
 let sheet = null;
 async function openLeadsheet() {
   if (!view) return;
@@ -738,6 +799,22 @@ function wire() {
   $("btn-mp3").onclick = saveMp3;
   $("btn-txt").onclick = saveTxt;
   $("btn-leadsheet").onclick = openLeadsheet;
+  $("btn-suno").onclick = openSuno;
+  $("btn-suno-close").onclick = () => { $("suno").hidden = true; };
+  $("btn-suno-open").onclick = sunoGo;
+  $("btn-suno-copy-style").onclick = () => {
+    copyText($("suno-style").value.trim());
+    $("suno-msg").textContent = "Style kopiert – in Suno ins Feld „Style of Music“ einfügen.";
+  };
+  $("btn-suno-copy-lyrics").onclick = () => {
+    copyText($("suno-lyrics").value.trim() + "\n");
+    $("suno-msg").textContent = "Songtext kopiert – in Suno ins Feld „Lyrics“ einfügen.";
+  };
+  $("btn-suno-bm").onclick = () => {
+    copyText(sunoInfo.bookmarklet);
+    $("suno-msg").textContent = "Lesezeichen-Code kopiert. Jetzt ein Lesezeichen „Suno füllen“ anlegen und den Code als Adresse einfügen.";
+  };
+  $("suno-bm-link").onclick = (e) => { e.preventDefault(); $("suno-msg").textContent = "Diesen Knopf in die Lesezeichenleiste ziehen (nicht antippen)."; };
   $("btn-sheet-close").onclick = () => { $("sheet").hidden = true; $("sheet-frame").srcdoc = ""; };
   $("btn-sheet-print").onclick = printSheet;
   $("btn-sheet-save").onclick = async () =>
